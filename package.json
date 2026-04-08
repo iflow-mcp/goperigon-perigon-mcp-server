@@ -1,5 +1,5 @@
 {
-  "name": "perigon-mcp-server",
+  "name": "@iflow-mcp/goperigon-perigon-mcp-server",
   "version": "1.0.0",
   "description": "Official MCP server for the Perigon API",
   "homepage": "https://github.com/goperigon/perigon-mcp-server#readme",
@@ -16,13 +16,17 @@
   "license": "Apache-2.0",
   "author": "Perigon (https://www.perigon.io)",
   "type": "module",
+  "bin": {
+    "iflow-mcp_goperigon-perigon-mcp-server": "./dist/bin-simple.js"
+  },
   "scripts": {
     "deploy": "bunx wrangler deploy",
     "deploy:versions": "bunx wrangler versions upload",
     "dev": "vite dev",
     "build": "vite build",
     "mcp": "bunx @modelcontextprotocol/inspector",
-    "gen": "bunx wrangler types"
+    "gen": "bunx wrangler types",
+    "build:node": "tsc --project tsconfig.json  &&  chmod +x dist/index.js"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.47",

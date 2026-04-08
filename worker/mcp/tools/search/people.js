@@ -1,0 +1,86 @@
+import { z } from "zod";
+import { paginationArgs } from "../schemas/base";
+import { createSearchField } from "../schemas/search";
+import { toolResult, noResults, createPaginationHeader } from "../utils/formatting";
+import { createErrorMessage } from "../utils/error-handling";
+/**
+ * Schema for people search arguments
+ */
+export const peopleArgs = z.object({
+    ...paginationArgs.shape,
+    name: createSearchField("person's name, description, and aliases"),
+    occupation: createSearchField("occupation names (e.g., politician, actor, CEO, athlete)"),
+    wikidataIds: z
+        .array(z.string())
+        .optional()
+        .describe("Filter by Wikidata entity IDs (e.g., Q76 for Barack Obama). Precise identifiers from Wikidata.org to eliminate name ambiguity. Multiple values use OR logic."),
+});
+/**
+ * Search for public figures, politicians, celebrities, and newsworthy individuals
+ *
+ * This tool helps you find information about notable people including:
+ * - Politicians and government officials
+ * - Celebrities and public figures
+ * - Business leaders and executives
+ * - Athletes and sports figures
+ * - Academic and scientific figures
+ * - Any other newsworthy individuals
+ *
+ * Search capabilities:
+ * - Name-based search with Elasticsearch syntax
+ * - Occupation and role filtering
+ * - Wikidata ID filtering for precise identification
+ * - Biographical information retrieval
+ *
+ * Returns detailed biographical information including:
+ * - Full name and aliases
+ * - Occupation and current position
+ * - Gender and date of birth
+ * - Detailed biographical descriptions
+ * - Wikidata identifiers for cross-referencing
+ *
+ * @param perigon - The Perigon API client instance
+ * @returns Tool callback function for MCP
+ */
+export function searchPeople(perigon) {
+    return async ({ page, size, name, occupation, wikidataIds, }) => {
+        try {
+            const result = await perigon.searchPeople({
+                name,
+                page,
+                size,
+                wikidataId: wikidataIds,
+                occupationLabel: occupation,
+            });
+            if (result.numResults === 0)
+                return noResults;
+            const people = result.results.map((person) => {
+                return `<person name="${person.name}">
+Occupation: ${person.occupation}
+Position: ${person.position}
+Gender: ${person.gender}
+Date Of Birth: ${person.dateOfBirth}
+Description: ${person.description}
+</person>`;
+            });
+            let output = createPaginationHeader(result.numResults, page, size, "people");
+            output += "\n<people>\n";
+            output += people.join("\n\n");
+            output += "\n</people>";
+            return toolResult(output);
+        }
+        catch (error) {
+            console.error("Error searching people:", error);
+            return toolResult(`Error: Failed to search people: ${await createErrorMessage(error)}`);
+        }
+    };
+}
+/**
+ * Tool definition for people search
+ */
+export const peopleTool = {
+    name: "search_people",
+    description: "Search 650k+ public figures, politicians, celebrities, executives, and newsworthy individuals in the Perigon database. Use this to look up biographical information about specific people or find people by occupation. Filter by name, occupation, or Wikidata ID. Returns biographical profiles with name, occupation, position, gender, date of birth, and detailed descriptions.",
+    parameters: peopleArgs,
+    createHandler: (perigon) => searchPeople(perigon),
+};
